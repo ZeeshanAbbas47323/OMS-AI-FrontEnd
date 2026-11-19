@@ -16,6 +16,15 @@
 .markdown-body p { margin: 0 0 8px; }
 
 .markdown-body strong { font-weight: 600; }
+
+/* OMS page names in a reply are links that open that page in a new tab. */
+.markdown-body a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.markdown-body a:hover { text-decoration-thickness: 2px; }
+[data-theme="dark"] .markdown-body a { color: #7aa7ff; }
 .markdown-body em { font-style: italic; }
 
 .markdown-body ul,
