@@ -2120,6 +2120,7 @@ export default function OrioAgent() {
   }
 
   useEffect(() => {
+    if (account?.sso) return
     fetchAlertCount()
     fetchMemoryContext()
   }, [])
@@ -2665,37 +2666,42 @@ export default function OrioAgent() {
       <div className="orio-agent">
       <div className="orio-agent-header">
         <div className="orio-agent-back">
-          <Link to="/agents" className="back-link">← Agents</Link>
+          {/* A sign-in from the OMS reaches the chat only, so the rest is not offered. */}
+          {!account?.sso && <Link to="/agents" className="back-link">← Agents</Link>}
           <div>
             <h1>🤖 Orio AI Assistant</h1>
             <p>Your intelligent assistant — ask me anything</p>
           </div>
         </div>
         <div className="header-actions">
-          <div className="autonomous-toggle">
-            <label className="toggle-switch">
-              <input type="checkbox" checked={autonomousMode} onChange={() => setAutonomousMode(!autonomousMode)} />
-              <span className="toggle-slider" />
-            </label>
-            <span className={`toggle-label ${autonomousMode ? 'active' : ''}`}>
-              {autonomousMode ? '🟢 Auto' : '⚪ Auto'}
-            </span>
-          </div>
-          <button className="alert-btn" onClick={toggleAlerts}>
-            🔔 {alertCount > 0 && <span className="alert-badge">{alertCount}</span>}
-          </button>
+          {!account?.sso && (<>
+            <div className="autonomous-toggle">
+              <label className="toggle-switch">
+                <input type="checkbox" checked={autonomousMode} onChange={() => setAutonomousMode(!autonomousMode)} />
+                <span className="toggle-slider" />
+              </label>
+              <span className={`toggle-label ${autonomousMode ? 'active' : ''}`}>
+                {autonomousMode ? '🟢 Auto' : '⚪ Auto'}
+              </span>
+            </div>
+            <button className="alert-btn" onClick={toggleAlerts}>
+              🔔 {alertCount > 0 && <span className="alert-badge">{alertCount}</span>}
+            </button>
+          </>)}
           <button className="action-log-btn" onClick={toggleActionLog}>
             📋 Action Log
           </button>
-          <Link className="action-log-btn" to="/outbox" title="Messages the agent composed">
-            📤 Outbox
-          </Link>
-          <Link className="action-log-btn" to="/inbox" title="Customer and courier replies">
-            💬 Inbox
-          </Link>
-          <Link className="action-log-btn" to="/usage" title="Token usage and cost, per model">
-            💳 Usage
-          </Link>
+          {!account?.sso && (<>
+            <Link className="action-log-btn" to="/outbox" title="Messages the agent composed">
+              📤 Outbox
+            </Link>
+            <Link className="action-log-btn" to="/inbox" title="Customer and courier replies">
+              💬 Inbox
+            </Link>
+            <Link className="action-log-btn" to="/usage" title="Token usage and cost, per model">
+              💳 Usage
+            </Link>
+          </>)}
           <button className="agent-theme-btn" onClick={toggleTheme}>
             {theme === 'light' ? '🌙' : '☀️'}
           </button>
