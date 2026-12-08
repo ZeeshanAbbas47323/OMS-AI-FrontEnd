@@ -619,7 +619,7 @@ export default function SalesAgent() {
         }
         case 'error':
           setMessages(prev => [...prev, {
-            role: 'agent', content: `Error: ${data.message}`, isError: true, timestamp: new Date(),
+            role: 'agent', content: data.message, isError: true, timestamp: new Date(),
           }])
           setThinkingSteps([]); setCurrentTools([])
           setIsProcessing(false)

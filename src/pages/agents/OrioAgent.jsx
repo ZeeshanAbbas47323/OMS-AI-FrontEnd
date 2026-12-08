@@ -2362,7 +2362,7 @@ export default function OrioAgent() {
         case 'error':
           setMessages(prev => [...prev, {
             role: 'agent',
-            content: `Error: ${data.message}`,
+            content: data.message,
             isError: true,
             timestamp: new Date(),
           }])
