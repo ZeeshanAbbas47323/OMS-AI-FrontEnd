@@ -4,6 +4,7 @@ import ChatWidget from './components/ChatWidget'
 import RequireAuth from './components/RequireAuth'
 import Login from './pages/Login'
 import Sso from './pages/Sso'
+import ChatHistory from './pages/ChatHistory'
 import Dashboard from './pages/Dashboard'
 import AdminPanel from './pages/AdminPanel'
 import KnowledgeManager from './pages/KnowledgeManager'
@@ -44,6 +45,7 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/sso" element={<Sso />} />
+        <Route path="/chat-history" element={<ChatHistory />} />
         <Route path="/" element={<div />} />
         <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth><AdminPanel /></RequireAuth>} />
@@ -74,7 +76,7 @@ function App() {
         <Route path="/admin/team" element={<RequireAuth><TeamManager /></RequireAuth>} />
         <Route path="/admin/users" element={<RequireAuth><UserManager /></RequireAuth>} />
       </Routes>
-      {!location.pathname.startsWith("/agents") && location.pathname !== "/sso" && <ChatWidget />}
+      {!location.pathname.startsWith("/agents") && location.pathname !== "/sso" && location.pathname !== "/chat-history" && <ChatWidget />}
       {/* <ChatWidget /> */}
     </div>
   )

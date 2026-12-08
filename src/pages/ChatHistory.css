@@ -1,0 +1,65 @@
+.ch-page { height: 100vh; display: flex; flex-direction: column; gap: 12px; padding: 16px; box-sizing: border-box; background: var(--bg-primary); color: var(--text-primary); width: 100%; }
+.ch-top { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.ch-top h1 { margin: 0; font-size: 20px; }
+.ch-top > div:first-child { flex: 1; min-width: 200px; }
+.ch-top > div:first-child span { font-size: 12.5px; color: var(--text-secondary); }
+.ch-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.ch-stats div { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 6px 14px; display: flex; flex-direction: column; align-items: center; min-width: 70px; }
+.ch-stats b { font-size: 18px; }
+.ch-stats span { font-size: 11px; color: var(--text-secondary); }
+.ch-stats .bad b { color: var(--red); }
+.ch-button { border: 1px solid var(--border-input); background: var(--bg-card); color: inherit; border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.ch-button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ch-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.ch-filters input[type="date"] { border: 1px solid var(--border-input); background: var(--bg-input); color: inherit; border-radius: 8px; padding: 5px 8px; }
+.ch-attention { display: flex; gap: 6px; align-items: center; margin-left: auto; cursor: pointer; }
+
+.ch-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px 1fr; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; }
+.ch-list { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border-color); }
+.ch-search { margin: 10px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-input); background: var(--bg-input); color: inherit; }
+.ch-items { overflow-y: auto; flex: 1; }
+.ch-item { display: flex; gap: 10px; width: 100%; text-align: left; padding: 11px 12px; border: 0; border-bottom: 1px solid var(--border-light); background: none; color: inherit; cursor: pointer; font: inherit; }
+.ch-item:hover { background: var(--bg-hover); }
+.ch-item.on { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent); }
+.ch-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 12.5px; font-weight: 600; }
+.ch-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ch-item-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+.ch-item-head b, .ch-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-item-head time, .ch-meta { font-size: 11.5px; color: var(--text-secondary); flex: none; }
+.ch-preview { font-size: 12.5px; color: var(--text-secondary); }
+.ch-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ch-flag { font-style: normal; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: rgba(239, 68, 68, 0.12); color: var(--red); align-self: flex-start; }
+
+.ch-thread { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--bg-chat-messages); }
+.ch-thread-head { display: flex; gap: 10px; align-items: center; padding: 10px 16px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); }
+.ch-thread-head div { display: flex; flex-direction: column; }
+.ch-thread-head span { font-size: 12px; color: var(--text-secondary); }
+.ch-thread-head .ch-avatar { color: #fff; }
+.ch-back { display: none; }
+.ch-messages { flex: 1; overflow-y: auto; padding: 16px; }
+.ch-row { display: flex; flex-direction: column; margin-bottom: 10px; }
+.ch-day { align-self: center; font-size: 11.5px; color: var(--text-secondary); margin: 8px 0 12px; }
+.ch-bubble { max-width: min(680px, 85%); padding: 9px 13px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; }
+.ch-bubble.customer { align-self: flex-start; background: var(--bg-card); border: 1px solid var(--border-color); }
+.ch-bubble.agent { align-self: flex-end; background: var(--bg-bubble-agent); color: var(--text-bubble-agent); }
+.ch-bubble.flagged { border: 1px solid var(--red); }
+.ch-who { display: flex; justify-content: space-between; gap: 18px; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.ch-who time { font-weight: 400; }
+.ch-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ch-empty { padding: 32px 16px; text-align: center; color: var(--text-secondary); font-size: 13px; }
+.ch-error { color: var(--red); font-size: 13px; }
+
+.ch-signin { min-height: 100vh; width: 100%; display: grid; place-items: center; background: var(--bg-primary); color: var(--text-primary); }
+.ch-signin form { width: min(340px, 90vw); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 8px; }
+.ch-signin h1 { margin: 0; font-size: 20px; }
+.ch-signin p { margin: 0 0 8px; color: var(--text-secondary); font-size: 13px; }
+.ch-signin label { font-size: 12.5px; }
+.ch-signin input { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-input); background: var(--bg-input); color: inherit; }
+.ch-signin button { margin-top: 10px; padding: 10px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+
+@media (max-width: 800px) {
+  .ch-body { grid-template-columns: 1fr; }
+  .ch-body.has-selection .ch-list, .ch-body:not(.has-selection) .ch-thread { display: none; }
+  .ch-back { display: block; }
+  .ch-attention { margin-left: 0; }
+}
