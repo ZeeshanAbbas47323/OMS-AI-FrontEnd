@@ -8,6 +8,10 @@ import './ChatHistory.css'
 const TOKEN_KEY = 'orio_monitor_token'
 const ZONE = 'Asia/Karachi'
 const FLAG_LABEL = { no_reply: 'No reply', error: 'Error shown', disliked: 'Disliked' }
+const REASON_LABEL = {
+  wrong_numbers: 'Wrong numbers', misunderstood: 'Misunderstood', too_slow: 'Too slow',
+  incomplete: 'Incomplete', other: 'Other',
+}
 
 // The server stores UTC without a zone marker.
 const asDate = ts => new Date(ts.slice(0, 19) + 'Z')
@@ -192,6 +196,7 @@ export default function ChatHistory() {
           </div>
           <div className={stats?.no_reply ? 'bad' : ''}><b>{stats?.no_reply ?? '–'}</b><span>No reply</span></div>
           <div className={stats?.error ? 'bad' : ''}><b>{stats?.error ?? '–'}</b><span>Errors</span></div>
+          <div className="ch-liked"><b>{stats?.liked ?? '–'}</b><span>Liked</span></div>
           <div className={stats?.disliked ? 'bad' : ''}><b>{stats?.disliked ?? '–'}</b><span>Disliked</span></div>
         </div>
         <button className="ch-button" onClick={() => signOut()}>Sign out</button>
@@ -242,6 +247,7 @@ export default function ChatHistory() {
                         {Object.keys(FLAG_LABEL).filter(f => a[f]).map(f => (
                           <em key={f} className={`ch-flag ${f}`}>{a[f]} {FLAG_LABEL[f].toLowerCase()}</em>
                         ))}
+                        {a.liked > 0 && <em className="ch-flag liked">👍 {a.liked}</em>}
                       </span>
                     </span>
                     <Score score={a.score} stars={a.stars} judged={a.judged} />
@@ -256,6 +262,7 @@ export default function ChatHistory() {
                         {Object.keys(FLAG_LABEL).filter(f => c[f]).map(f => (
                           <em key={f} className={`ch-flag ${f}`}>{FLAG_LABEL[f]}</em>
                         ))}
+                        {c.liked > 0 && <em className="ch-flag liked">👍 {c.liked}</em>}
                       </span>
                     </button>
                   ))}
@@ -293,7 +300,14 @@ export default function ChatHistory() {
                       <div className={`ch-bubble ${customer ? 'customer' : 'agent'} ${m.flags.some(f => FLAG_LABEL[f]) ? 'flagged' : ''}`}>
                         <div className="ch-who">{customer ? 'Customer' : 'Orio Agent'}<time>{clock(m.timestamp)}</time></div>
                         {customer ? <div className="ch-text">{m.text}</div> : <MarkdownText>{m.text}</MarkdownText>}
-                        {m.flags.filter(f => FLAG_LABEL[f]).map(f => <em key={f} className={`ch-flag ${f}`}>{FLAG_LABEL[f]}</em>)}
+                        {m.flags.filter(f => f !== 'disliked' && FLAG_LABEL[f]).map(f => <em key={f} className={`ch-flag ${f}`}>{FLAG_LABEL[f]}</em>)}
+                        {m.feedback && (
+                          <em className={`ch-flag ${m.feedback.rating === 'up' ? 'liked' : 'disliked'}`}>
+                            {m.feedback.rating === 'up'
+                              ? '👍 Customer liked this'
+                              : `👎 Customer disliked this${m.feedback.reason ? ` · ${REASON_LABEL[m.feedback.reason] || m.feedback.reason}` : ''}`}
+                          </em>
+                        )}
                       </div>
                     </div>
                   )
