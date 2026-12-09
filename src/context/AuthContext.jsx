@@ -8,8 +8,11 @@ function readStored() {
   try {
     const account = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
     // Old builds stored a non-expiring integration key. Require a fresh login
-    // once so the browser uses a revocable, expiring session instead.
-    if (account?.api_key && account.expires_at * 1000 > Date.now()) return account
+    // once so the browser uses a revocable, expiring session instead. A
+    // session that came from the OMS may be past its end: it is renewed with
+    // its refresh token.
+    const renewable = account?.refresh_token && account.refresh_expires_at * 1000 > Date.now()
+    if (account?.api_key && (account.expires_at * 1000 > Date.now() || renewable)) return account
     localStorage.removeItem(STORAGE_KEY)
   } catch { /* Invalid local data is not an authenticated session. */ }
   return null
@@ -40,6 +43,27 @@ export function AuthProvider({ children }) {
     setAccount(details)
   }
 
+  // A new session from the refresh token, for accounts that came in through
+  // the OMS. Each refresh token works once, so the new pair replaces the old.
+  const renew = useCallback(async (current) => {
+    if (!current?.refresh_token) return false
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/sso/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: current.refresh_token }),
+      })
+      if (!res.ok) return false
+      const details = await res.json()
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(details))
+      setApiKey(details.api_key)
+      setAccount(details)
+      return true
+    } catch {
+      return false
+    }
+  }, [])
+
   useEffect(() => {
     setApiKey(account?.api_key || '')
     if (!account?.api_key) {
@@ -47,17 +71,23 @@ export function AuthProvider({ children }) {
       return
     }
     let cancelled = false
+    // End of the session: renew it if it can be, otherwise sign out.
+    const ended = async () => {
+      if (!(await renew(account)) && !cancelled) signOut()
+    }
     fetch(`${API_BASE}/api/auth/me`, { headers: { 'X-API-Key': account.api_key } })
       .then(res => (res.ok ? res.json() : null))
       .then(body => {
         if (cancelled) return
-        if (!body?.authenticated) signOut()
+        if (!body?.authenticated) ended()
         setChecking(false)
       })
       .catch(() => !cancelled && setChecking(false))
-    const timer = setTimeout(signOut, Math.max(0, account.expires_at * 1000 - Date.now()))
+    // A minute early, so a request in flight never meets the end.
+    const lead = account.refresh_token ? 60000 : 0
+    const timer = setTimeout(ended, Math.max(0, account.expires_at * 1000 - Date.now() - lead))
     const expired = (event) => {
-      if (event.detail?.key === account.api_key) signOut()
+      if (event.detail?.key === account.api_key) ended()
     }
     window.addEventListener('orio:unauthorized', expired)
     return () => {
@@ -65,7 +95,7 @@ export function AuthProvider({ children }) {
       clearTimeout(timer)
       window.removeEventListener('orio:unauthorized', expired)
     }
-  }, [account, signOut])
+  }, [account, signOut, renew])
 
   useEffect(() => {
     const changed = (event) => {
