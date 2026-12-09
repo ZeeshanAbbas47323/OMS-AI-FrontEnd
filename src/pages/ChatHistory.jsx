@@ -18,6 +18,7 @@ const longDay = ts => asDate(ts).toLocaleDateString('en-GB', { timeZone: ZONE, w
 const listTime = ts => dayKey(asDate(ts)) === daysAgo(0)
   ? clock(ts)
   : asDate(ts).toLocaleDateString('en-GB', { timeZone: ZONE, day: 'numeric', month: 'short' })
+const scoreClass = score => (score === null || score === undefined ? 'none' : score >= 90 ? 'good' : score >= 75 ? 'ok' : 'low')
 const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
 const RANGES = [
@@ -26,6 +27,17 @@ const RANGES = [
   ['week', 'Last 7 days', () => [daysAgo(6), daysAgo(0)]],
   ['all', 'All time', () => ['', '']],
 ]
+
+// Share of questions answered properly: no reply, error shown or a thumbs-down count against it.
+function Score({ score, stars, judged }) {
+  if (score === null || score === undefined) return <span className="ch-score none" title="Nothing to rate yet">–</span>
+  return (
+    <span className={`ch-score ${scoreClass(score)}`}
+      title={`${stars} out of 5 · ${judged} question${judged === 1 ? '' : 's'} rated`}>
+      {score}%
+    </span>
+  )
+}
 
 function SignIn({ onToken, notice }) {
   const [form, setForm] = useState({ username: '', password: '' })
@@ -82,6 +94,8 @@ export default function ChatHistory() {
   const [search, setSearch] = useState('')
   const [attention, setAttention] = useState(false)
   const [list, setList] = useState(null)
+  const [page, setPage] = useState(1)
+  const [openIds, setOpenIds] = useState(() => new Set())
   const [selected, setSelected] = useState('')
   const [thread, setThread] = useState(null)
   const [error, setError] = useState('')
@@ -119,7 +133,7 @@ export default function ChatHistory() {
     if (!token) return
     const abort = new AbortController()
     const query = new URLSearchParams({
-      date_from: dates[0], date_to: dates[1], search, attention: String(attention),
+      date_from: dates[0], date_to: dates[1], search, attention: String(attention), page: String(page),
     })
     const timer = setTimeout(() => {
       load(`conversations?${query}`, abort.signal)
@@ -127,7 +141,7 @@ export default function ChatHistory() {
         .catch(err => { if (err.name !== 'AbortError') setError('Could not load chats.') })
     }, 250)
     return () => { clearTimeout(timer); abort.abort() }
-  }, [token, dates, search, attention, tick, load])
+  }, [token, dates, search, attention, page, tick, load])
 
   useEffect(() => {
     if (!token || !selected) return
@@ -149,9 +163,18 @@ export default function ChatHistory() {
 
   const stats = list?.stats
   const open = thread && thread.session_id === selected ? thread : null
+  const goTo = update => { setPage(1); setOpenIds(new Set()); update() }
+  const idOf = a => a.acno || 'unknown'
+  const toggle = id => setOpenIds(prev => {
+    const next = new Set(prev)
+    if (!next.delete(id)) next.add(id)
+    return next
+  })
+  const allOpen = !!list?.accounts.length && list.accounts.every(a => openIds.has(idOf(a)))
+  const account = list?.accounts.find(a => a.conversations.some(c => c.session_id === selected))
   const setCustom = (index, value) => {
     setRange('custom')
-    setDates(d => d.map((old, i) => (i === index ? value : old)))
+    goTo(() => setDates(d => d.map((old, i) => (i === index ? value : old))))
   }
 
   return (
@@ -164,6 +187,9 @@ export default function ChatHistory() {
         <div className="ch-stats">
           <div><b>{stats?.accounts ?? '–'}</b><span>Accounts</span></div>
           <div><b>{stats?.questions ?? '–'}</b><span>Questions</span></div>
+          <div className={`ch-overall ${scoreClass(stats?.score)}`} title={stats?.stars != null ? `${stats.stars} out of 5` : ''}>
+            <b>{stats?.score != null ? `${stats.score}%` : '–'}</b><span>Overall rating</span>
+          </div>
           <div className={stats?.no_reply ? 'bad' : ''}><b>{stats?.no_reply ?? '–'}</b><span>No reply</span></div>
           <div className={stats?.error ? 'bad' : ''}><b>{stats?.error ?? '–'}</b><span>Errors</span></div>
           <div className={stats?.disliked ? 'bad' : ''}><b>{stats?.disliked ?? '–'}</b><span>Disliked</span></div>
@@ -174,13 +200,13 @@ export default function ChatHistory() {
       <div className="ch-filters">
         {RANGES.map(([key, label, value]) => (
           <button key={key} className={`ch-button ${range === key ? 'on' : ''}`}
-            onClick={() => { setRange(key); setDates(value()) }}>{label}</button>
+            onClick={() => goTo(() => { setRange(key); setDates(value()) })}>{label}</button>
         ))}
         <input type="date" aria-label="From date" value={dates[0]} onChange={e => setCustom(0, e.target.value)} />
         <span>to</span>
         <input type="date" aria-label="To date" value={dates[1]} onChange={e => setCustom(1, e.target.value)} />
         <label className="ch-attention">
-          <input type="checkbox" checked={attention} onChange={e => setAttention(e.target.checked)} />
+          <input type="checkbox" checked={attention} onChange={e => goTo(() => setAttention(e.target.checked))} />
           Needs attention only
         </label>
       </div>
@@ -189,31 +215,61 @@ export default function ChatHistory() {
 
       <div className={`ch-body ${selected ? 'has-selection' : ''}`}>
         <aside className="ch-list">
-          <input className="ch-search" placeholder="Search account or message" aria-label="Search"
-            value={search} onChange={e => setSearch(e.target.value)} />
+          <div className="ch-searchbar">
+            <input className="ch-search" placeholder="Search account or message" aria-label="Search"
+              value={search} onChange={e => goTo(() => setSearch(e.target.value))} />
+            <button className="ch-button" disabled={!list?.accounts.length}
+              onClick={() => setOpenIds(allOpen ? new Set() : new Set(list.accounts.map(idOf)))}>
+              {allOpen ? 'Collapse all' : 'Expand all'}
+            </button>
+          </div>
           <div className="ch-items">
             {!list && !error && <p className="ch-empty">Loading…</p>}
-            {list?.conversations.length === 0 && <p className="ch-empty">No chats for this filter.</p>}
-            {list?.conversations.map(c => (
-              <button key={c.session_id} className={`ch-item ${c.session_id === selected ? 'on' : ''}`}
-                onClick={() => setSelected(c.session_id)}>
-                <span className="ch-avatar">{initials(c.name)}</span>
-                <span className="ch-item-main">
-                  <span className="ch-item-head"><b>{c.name}</b><time>{listTime(c.last_at)}</time></span>
-                  <span className="ch-preview">{c.preview}</span>
-                  <span className="ch-meta">
-                    {c.acno} · {c.questions} question{c.questions === 1 ? '' : 's'}
-                    {Object.keys(FLAG_LABEL).filter(f => c[f]).map(f => (
-                      <em key={f} className={`ch-flag ${f}`}>{FLAG_LABEL[f]}</em>
-                    ))}
-                  </span>
-                </span>
-              </button>
-            ))}
-            {list && list.total > list.conversations.length && (
-              <p className="ch-empty">Showing the latest {list.conversations.length} of {list.total}. Narrow the dates to see more.</p>
-            )}
+            {list?.accounts.length === 0 && <p className="ch-empty">No chats for this filter.</p>}
+            {list?.accounts.map(a => {
+              const id = idOf(a)
+              const expanded = openIds.has(id)
+              return (
+                <div key={id} className="ch-account">
+                  <button className={`ch-item ${expanded ? 'on' : ''}`}
+                    aria-expanded={expanded}
+                    onClick={() => toggle(id)}>
+                    <span className="ch-avatar">{initials(a.name)}</span>
+                    <span className="ch-item-main">
+                      <span className="ch-item-head"><b>{a.name}</b><time>{listTime(a.last_at)}</time></span>
+                      <span className="ch-meta">
+                        {a.acno} · {a.chats} chat{a.chats === 1 ? '' : 's'} · {a.questions} question{a.questions === 1 ? '' : 's'}
+                        {Object.keys(FLAG_LABEL).filter(f => a[f]).map(f => (
+                          <em key={f} className={`ch-flag ${f}`}>{a[f]} {FLAG_LABEL[f].toLowerCase()}</em>
+                        ))}
+                      </span>
+                    </span>
+                    <Score score={a.score} stars={a.stars} judged={a.judged} />
+                    <span className={`ch-chevron ${expanded ? 'open' : ''}`} aria-hidden="true">›</span>
+                  </button>
+                  {expanded && a.conversations.map(c => (
+                    <button key={c.session_id} className={`ch-chat ${c.session_id === selected ? 'on' : ''}`}
+                      onClick={() => setSelected(c.session_id)}>
+                      <span className="ch-item-head"><span className="ch-preview">{c.preview}</span><time>{listTime(c.last_at)}</time></span>
+                      <span className="ch-meta">
+                        {c.questions} question{c.questions === 1 ? '' : 's'}
+                        {Object.keys(FLAG_LABEL).filter(f => c[f]).map(f => (
+                          <em key={f} className={`ch-flag ${f}`}>{FLAG_LABEL[f]}</em>
+                        ))}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )
+            })}
           </div>
+          {list && list.pages > 1 && (
+            <div className="ch-pager">
+              <button className="ch-button" disabled={list.page <= 1} onClick={() => setPage(list.page - 1)}>Previous</button>
+              <span>Page {list.page} of {list.pages} · {list.total} accounts</span>
+              <button className="ch-button" disabled={list.page >= list.pages} onClick={() => setPage(list.page + 1)}>Next</button>
+            </div>
+          )}
         </aside>
 
         <main className="ch-thread">
@@ -224,6 +280,7 @@ export default function ChatHistory() {
                 <button className="ch-button ch-back" onClick={() => setSelected('')}>Back</button>
                 <span className="ch-avatar">{initials(open.name)}</span>
                 <div><b>{open.name}</b><span>{open.acno}</span></div>
+                {account && <Score score={account.score} stars={account.stars} judged={account.judged} />}
               </div>
               <div className="ch-messages">
                 {open.messages.map((m, i) => {
@@ -233,10 +290,10 @@ export default function ChatHistory() {
                   return (
                     <div key={i} className="ch-row">
                       {newDay && <div className="ch-day">{day}</div>}
-                      <div className={`ch-bubble ${customer ? 'customer' : 'agent'} ${m.flags.length ? 'flagged' : ''}`}>
+                      <div className={`ch-bubble ${customer ? 'customer' : 'agent'} ${m.flags.some(f => FLAG_LABEL[f]) ? 'flagged' : ''}`}>
                         <div className="ch-who">{customer ? 'Customer' : 'Orio Agent'}<time>{clock(m.timestamp)}</time></div>
                         {customer ? <div className="ch-text">{m.text}</div> : <MarkdownText>{m.text}</MarkdownText>}
-                        {m.flags.map(f => <em key={f} className={`ch-flag ${f}`}>{FLAG_LABEL[f]}</em>)}
+                        {m.flags.filter(f => FLAG_LABEL[f]).map(f => <em key={f} className={`ch-flag ${f}`}>{FLAG_LABEL[f]}</em>)}
                       </div>
                     </div>
                   )
