@@ -96,8 +96,7 @@ export default function ChatHistory() {
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) || '')
   const [notice, setNotice] = useState('')
   const [tab, setTab] = useState('chats')
-  const [errorsOnly, setErrorsOnly] = useState(false)
-  const [logAccount, setLogAccount] = useState('')
+  const [logFocus, setLogFocus] = useState(null)
   const [range, setRange] = useState('today')
   const [dates, setDates] = useState(() => RANGES[0][2]())
   const [search, setSearch] = useState('')
@@ -170,6 +169,11 @@ export default function ChatHistory() {
     return <SignIn notice={notice} onToken={t => { sessionStorage.setItem(TOKEN_KEY, t); setNotice(''); setToken(t) }} />
   }
 
+  // The log of the account at the moment a message was sent.
+  const viewLog = (acno, ts) => {
+    setLogFocus({ acno: acno || '-', time: asDate(ts).getTime() / 1000 })
+    setTab('logs')
+  }
   const stats = list?.stats
   const open = thread && thread.session_id === selected ? thread : null
   const goTo = update => { setPage(1); setOpenIds(new Set()); update() }
@@ -195,7 +199,7 @@ export default function ChatHistory() {
         </div>
         <div className="ch-tabs">
           {[['chats', 'Chats'], ['live', 'Live'], ['logs', 'Logs']].map(([key, label]) => (
-            <button key={key} className={`ch-button ${tab === key ? 'on' : ''}`} onClick={() => { setLogAccount(''); setTab(key) }}>{label}</button>
+            <button key={key} className={`ch-button ${tab === key ? 'on' : ''}`} onClick={() => { setLogFocus(null); setTab(key) }}>{label}</button>
           ))}
         </div>
         {tab === 'chats' && <div className="ch-stats">
@@ -204,10 +208,10 @@ export default function ChatHistory() {
           <div className={`ch-overall ${scoreClass(stats?.score)}`} title={stats?.stars != null ? `${stats.stars} out of 5` : ''}>
             <b>{stats?.score != null ? `${stats.score}%` : '–'}</b><span>Overall rating</span>
           </div>
-          <div className={stats?.no_reply ? 'bad' : ''}><b>{stats?.no_reply ?? '–'}</b><span>No reply</span></div>
+          <div className={stats?.no_reply ? 'warn' : ''}><b>{stats?.no_reply ?? '–'}</b><span>No reply</span></div>
           <div className={stats?.error ? 'bad' : ''}><b>{stats?.error ?? '–'}</b><span>Errors</span></div>
           <div className="ch-liked"><b>{stats?.liked ?? '–'}</b><span>Liked</span></div>
-          <div className={stats?.disliked ? 'bad' : ''}><b>{stats?.disliked ?? '–'}</b><span>Disliked</span></div>
+          <div className={stats?.disliked ? 'thumb' : ''}><b>{stats?.disliked ?? '–'}</b><span>Disliked</span></div>
         </div>}
         <button className="ch-button" onClick={() => signOut()}>Sign out</button>
       </header>
@@ -220,16 +224,14 @@ export default function ChatHistory() {
         <input type="date" aria-label="From date" value={dates[0]} onChange={e => setCustom(0, e.target.value)} />
         <span>to</span>
         <input type="date" aria-label="To date" value={dates[1]} onChange={e => setCustom(1, e.target.value)} />
-        <label className="ch-attention">
-          {tab === 'chats'
-            ? <input type="checkbox" checked={attention} onChange={e => goTo(() => setAttention(e.target.checked))} />
-            : <input type="checkbox" checked={errorsOnly} onChange={e => setErrorsOnly(e.target.checked)} />}
-          {tab === 'chats' ? 'Needs attention only' : 'Errors only'}
-        </label>
+        {tab === 'chats' && <label className="ch-attention">
+          <input type="checkbox" checked={attention} onChange={e => goTo(() => setAttention(e.target.checked))} />
+          Needs attention only
+        </label>}
       </div>}
 
-      {tab === 'live' && <MonitorLive load={load} onOpen={acno => { setLogAccount(acno); setTab('logs') }} />}
-      {tab === 'logs' && <MonitorLogs load={load} dates={dates} errorsOnly={errorsOnly} tick={tick} initialAccount={logAccount} />}
+      {tab === 'live' && <MonitorLive load={load} onOpen={acno => { setLogFocus({ acno }); setTab('logs') }} />}
+      {tab === 'logs' && <MonitorLogs load={load} dates={dates} tick={tick} focus={logFocus} />}
 
       {tab === 'chats' && <>
       {error && <div className="ch-error">{error}</div>}
@@ -304,6 +306,9 @@ export default function ChatHistory() {
                 <span className="ch-avatar">{initials(open.name)}</span>
                 <div><b>{open.name}</b><span>{open.acno}</span></div>
                 {account && <Score score={account.score} stars={account.stars} judged={account.judged} />}
+                {open.messages.length > 0 && (
+                  <button className="ch-button ch-headlog" onClick={() => viewLog(open.acno, open.messages[open.messages.length - 1].timestamp)}>Logs</button>
+                )}
               </div>
               <div className="ch-messages">
                 {open.messages.map((m, i) => {
@@ -323,6 +328,9 @@ export default function ChatHistory() {
                               ? '👍 Customer liked this'
                               : `👎 Customer disliked this${m.feedback.reason ? ` · ${REASON_LABEL[m.feedback.reason] || m.feedback.reason}` : ''}`}
                           </em>
+                        )}
+                        {m.flags.some(f => FLAG_LABEL[f]) && (
+                          <button className="ch-button ch-viewlog" onClick={() => viewLog(open.acno, m.timestamp)}>View log →</button>
                         )}
                       </div>
                     </div>
