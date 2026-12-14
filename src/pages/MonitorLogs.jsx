@@ -49,10 +49,10 @@ function Detail({ id, load }) {
   )
 }
 
-export default function MonitorLogs({ load, dates, errorsOnly, tick }) {
+export default function MonitorLogs({ load, dates, errorsOnly, tick, initialAccount }) {
   const [search, setSearch] = useState('')
   const [accounts, setAccounts] = useState(null)
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState(initialAccount || '')
   const [view, setView] = useState('requests')
   const [text, setText] = useState('')
   const [page, setPage] = useState(null)

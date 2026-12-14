@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import MarkdownText from '../components/MarkdownText'
+import MonitorLive from './MonitorLive'
 import MonitorLogs from './MonitorLogs'
 import { API_BASE } from '../config'
 import './ChatHistory.css'
@@ -96,6 +97,7 @@ export default function ChatHistory() {
   const [notice, setNotice] = useState('')
   const [tab, setTab] = useState('chats')
   const [errorsOnly, setErrorsOnly] = useState(false)
+  const [logAccount, setLogAccount] = useState('')
   const [range, setRange] = useState('today')
   const [dates, setDates] = useState(() => RANGES[0][2]())
   const [search, setSearch] = useState('')
@@ -189,11 +191,11 @@ export default function ChatHistory() {
       <header className="ch-top">
         <div>
           <h1>Chat Monitor</h1>
-          <span>{tab === 'chats' ? 'Customer questions and agent replies' : 'Everything that passed through the server'} · Pakistan time</span>
+          <span>{{ chats: 'Customer questions and agent replies', live: 'What is happening right now', logs: 'Everything that passed through the server' }[tab]} · Pakistan time</span>
         </div>
         <div className="ch-tabs">
-          {[['chats', 'Chats'], ['logs', 'Logs']].map(([key, label]) => (
-            <button key={key} className={`ch-button ${tab === key ? 'on' : ''}`} onClick={() => setTab(key)}>{label}</button>
+          {[['chats', 'Chats'], ['live', 'Live'], ['logs', 'Logs']].map(([key, label]) => (
+            <button key={key} className={`ch-button ${tab === key ? 'on' : ''}`} onClick={() => { setLogAccount(''); setTab(key) }}>{label}</button>
           ))}
         </div>
         {tab === 'chats' && <div className="ch-stats">
@@ -210,7 +212,7 @@ export default function ChatHistory() {
         <button className="ch-button" onClick={() => signOut()}>Sign out</button>
       </header>
 
-      <div className="ch-filters">
+      {tab !== 'live' && <div className="ch-filters">
         {RANGES.map(([key, label, value]) => (
           <button key={key} className={`ch-button ${range === key ? 'on' : ''}`}
             onClick={() => goTo(() => { setRange(key); setDates(value()) })}>{label}</button>
@@ -224,9 +226,10 @@ export default function ChatHistory() {
             : <input type="checkbox" checked={errorsOnly} onChange={e => setErrorsOnly(e.target.checked)} />}
           {tab === 'chats' ? 'Needs attention only' : 'Errors only'}
         </label>
-      </div>
+      </div>}
 
-      {tab === 'logs' && <MonitorLogs load={load} dates={dates} errorsOnly={errorsOnly} tick={tick} />}
+      {tab === 'live' && <MonitorLive load={load} onOpen={acno => { setLogAccount(acno); setTab('logs') }} />}
+      {tab === 'logs' && <MonitorLogs load={load} dates={dates} errorsOnly={errorsOnly} tick={tick} initialAccount={logAccount} />}
 
       {tab === 'chats' && <>
       {error && <div className="ch-error">{error}</div>}
