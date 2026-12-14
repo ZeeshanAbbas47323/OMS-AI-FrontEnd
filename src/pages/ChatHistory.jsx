@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import MarkdownText from '../components/MarkdownText'
+import MonitorLogs from './MonitorLogs'
 import { API_BASE } from '../config'
 import './ChatHistory.css'
 
@@ -93,6 +94,8 @@ function SignIn({ onToken, notice }) {
 export default function ChatHistory() {
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) || '')
   const [notice, setNotice] = useState('')
+  const [tab, setTab] = useState('chats')
+  const [errorsOnly, setErrorsOnly] = useState(false)
   const [range, setRange] = useState('today')
   const [dates, setDates] = useState(() => RANGES[0][2]())
   const [search, setSearch] = useState('')
@@ -186,9 +189,14 @@ export default function ChatHistory() {
       <header className="ch-top">
         <div>
           <h1>Chat Monitor</h1>
-          <span>Customer questions and agent replies · Pakistan time</span>
+          <span>{tab === 'chats' ? 'Customer questions and agent replies' : 'Everything that passed through the server'} · Pakistan time</span>
         </div>
-        <div className="ch-stats">
+        <div className="ch-tabs">
+          {[['chats', 'Chats'], ['logs', 'Logs']].map(([key, label]) => (
+            <button key={key} className={`ch-button ${tab === key ? 'on' : ''}`} onClick={() => setTab(key)}>{label}</button>
+          ))}
+        </div>
+        {tab === 'chats' && <div className="ch-stats">
           <div><b>{stats?.accounts ?? '–'}</b><span>Accounts</span></div>
           <div><b>{stats?.questions ?? '–'}</b><span>Questions</span></div>
           <div className={`ch-overall ${scoreClass(stats?.score)}`} title={stats?.stars != null ? `${stats.stars} out of 5` : ''}>
@@ -198,7 +206,7 @@ export default function ChatHistory() {
           <div className={stats?.error ? 'bad' : ''}><b>{stats?.error ?? '–'}</b><span>Errors</span></div>
           <div className="ch-liked"><b>{stats?.liked ?? '–'}</b><span>Liked</span></div>
           <div className={stats?.disliked ? 'bad' : ''}><b>{stats?.disliked ?? '–'}</b><span>Disliked</span></div>
-        </div>
+        </div>}
         <button className="ch-button" onClick={() => signOut()}>Sign out</button>
       </header>
 
@@ -211,11 +219,16 @@ export default function ChatHistory() {
         <span>to</span>
         <input type="date" aria-label="To date" value={dates[1]} onChange={e => setCustom(1, e.target.value)} />
         <label className="ch-attention">
-          <input type="checkbox" checked={attention} onChange={e => goTo(() => setAttention(e.target.checked))} />
-          Needs attention only
+          {tab === 'chats'
+            ? <input type="checkbox" checked={attention} onChange={e => goTo(() => setAttention(e.target.checked))} />
+            : <input type="checkbox" checked={errorsOnly} onChange={e => setErrorsOnly(e.target.checked)} />}
+          {tab === 'chats' ? 'Needs attention only' : 'Errors only'}
         </label>
       </div>
 
+      {tab === 'logs' && <MonitorLogs load={load} dates={dates} errorsOnly={errorsOnly} tick={tick} />}
+
+      {tab === 'chats' && <>
       {error && <div className="ch-error">{error}</div>}
 
       <div className={`ch-body ${selected ? 'has-selection' : ''}`}>
@@ -318,6 +331,7 @@ export default function ChatHistory() {
           )}
         </main>
       </div>
+      </>}
     </div>
   )
 }
