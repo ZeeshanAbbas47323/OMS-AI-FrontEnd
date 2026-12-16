@@ -1,6 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
 import { useLocation } from "react-router-dom";
-import ChatWidget from './components/ChatWidget'
 import RequireAuth from './components/RequireAuth'
 import Login from './pages/Login'
 import Sso from './pages/Sso'
@@ -76,8 +75,7 @@ function App() {
         <Route path="/admin/team" element={<RequireAuth><TeamManager /></RequireAuth>} />
         <Route path="/admin/users" element={<RequireAuth><UserManager /></RequireAuth>} />
       </Routes>
-      {!location.pathname.startsWith("/agents") && location.pathname !== "/sso" && location.pathname !== "/chat-history" && <ChatWidget />}
-      {/* <ChatWidget /> */}
+      {/* The public chat bubble is switched off. Re-add <ChatWidget /> (src/components/ChatWidget.jsx) to bring it back. */}
     </div>
   )
 }
